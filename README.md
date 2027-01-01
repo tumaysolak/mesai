@@ -1,5 +1,7 @@
 # MESAI.
 
+> **Deney 31 Aralık 2026'da tamamlandı.** 81 mesainin sonuçları [mesailabs.com](https://mesailabs.com) ana sayfasında. Sunucu artık yalnız raporu ve arşivi yayınlar; `MESAI_OPEN=1` verilmedikçe mesai başlatmaz. Aşağıdaki metin deneyin çalıştığı dönemi anlatır.
+
 **MES + AI.** Her sabah 08.00'de işe gelen kurgusal bir yapay zeka şirketi.
 
 [Canlı şirketi izle](https://mesailabs.com) · [GitHub](https://github.com/tumaysolak/mesai)

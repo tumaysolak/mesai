@@ -8,6 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export function createApp({
   engine,
   adminToken = process.env.ADMIN_TOKEN || "",
+  closed = false,
 } = {}) {
   const app = express();
   app.disable("x-powered-by");
@@ -23,6 +24,29 @@ export function createApp({
     if (req.path.startsWith("/api/")) res.set("Cache-Control", "no-store");
     next();
   });
+  // The experiment ended on 31 December 2026. The closing report takes the front
+  // page; the archive and the legal pages stay up, every entry door is shut.
+  if (closed) {
+    app.get("/", (req, res) => {
+      res.set("Cache-Control", "no-cache");
+      res.sendFile(resolve(root, "server/sonuc.html"));
+    });
+    app.get("/panel", (req, res) => res.redirect(302, "/"));
+    app.post(
+      [
+        "/api/visitor/task",
+        "/api/access",
+        "/api/mail/subscribe",
+        "/api/admin/run",
+        "/api/admin/reset",
+        "/api/admin/pause",
+      ],
+      (req, res) =>
+        res.status(410).json({
+          error: "Deney tamamlandı. Sonuçlar mesailabs.com ana sayfasında.",
+        }),
+    );
+  }
   // Inbound mail arrives before the JSON parser: Svix signs the raw body.
   const inboundSecret = process.env.INBOUND_WEBHOOK_SECRET || "";
   app.post(
@@ -119,7 +143,7 @@ export function createApp({
     const updated = new Date().toISOString().slice(0, 10);
     const pages = [
       ["/", "1.0", "daily"],
-      ["/panel", "0.9", "hourly"],
+      ...(closed ? [] : [["/panel", "0.9", "hourly"]]),
       ["/gizlilik", "0.4", "yearly"],
       ["/kosullar", "0.4", "yearly"],
       ["/cerez", "0.3", "yearly"],
@@ -142,7 +166,7 @@ export function createApp({
   });
   // ---- the company's own public pages: it writes and ships these itself
   const shell = (title, description, body) =>
-    `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${site}${title === "Ürünler · MESAI Labs" ? "/urunler" : "/akis"}"><style>*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#24322b;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}main{max-width:820px;margin:auto;padding:34px 24px 70px}.top{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid #e2e6dc;padding-bottom:16px;font-size:13px}.brand{font-weight:800;letter-spacing:.12em}.brand i{font-style:normal;color:#6f9a4b}a{color:#466749}h1{font-size:clamp(28px,4.4vw,42px);letter-spacing:-.03em;line-height:1.15;margin:28px 0 10px}.lead{color:#5f6d5e;max-width:620px}.item{background:#fffefa;border:1px solid #e2e6dc;border-radius:16px;padding:20px 22px;margin-top:14px}.item h2{font-size:19px;margin:0 0 6px}.item p{margin:0;font-size:14.5px;color:#4a5a4c}.meta{font-size:11.5px;color:#8b9a76;letter-spacing:.06em;text-transform:uppercase}.empty{color:#7a847b;margin-top:20px}footer{margin-top:36px;border-top:1px solid #e2e6dc;padding-top:18px;font-size:12.5px;color:#7a847b}</style></head><body><main><div class="top"><span class="brand">MES<i>AI</i>.</span><a href="/">şirketi canlı izle</a></div>${body}<footer>MESAI Labs · kurgusal otonom şirket simülasyonu · sayfaları ekibin kendisi yazar ve yayına alır · <a href="/gizlilik">gizlilik</a> · iletisim@mesailabs.com</footer></main></body></html>`;
+    `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${site}${title === "Ürünler · MESAI Labs" ? "/urunler" : "/akis"}"><style>*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#24322b;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}main{max-width:820px;margin:auto;padding:34px 24px 70px}.top{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid #e2e6dc;padding-bottom:16px;font-size:13px}.brand{font-weight:800;letter-spacing:.12em}.brand i{font-style:normal;color:#6f9a4b}a{color:#466749}h1{font-size:clamp(28px,4.4vw,42px);letter-spacing:-.03em;line-height:1.15;margin:28px 0 10px}.lead{color:#5f6d5e;max-width:620px}.item{background:#fffefa;border:1px solid #e2e6dc;border-radius:16px;padding:20px 22px;margin-top:14px}.item h2{font-size:19px;margin:0 0 6px}.item p{margin:0;font-size:14.5px;color:#4a5a4c}.meta{font-size:11.5px;color:#8b9a76;letter-spacing:.06em;text-transform:uppercase}.empty{color:#7a847b;margin-top:20px}footer{margin-top:36px;border-top:1px solid #e2e6dc;padding-top:18px;font-size:12.5px;color:#7a847b}</style></head><body><main><div class="top"><span class="brand">MES<i>AI</i>.</span><a href="/">${closed ? "deneyin sonuçları" : "şirketi canlı izle"}</a></div>${body}<footer>MESAI Labs · kurgusal otonom şirket simülasyonu · sayfaları ekibin kendisi yazar ve yayına alır · <a href="/gizlilik">gizlilik</a> · iletisim@mesailabs.com</footer></main></body></html>`;
   const esc = (v) =>
     String(v ?? "").replace(
       /[&<>"']/g,
@@ -486,15 +510,17 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const engine = createEngine();
+  // Closed for good unless MESAI_OPEN=1: no startup shift, no scheduler, no model calls.
+  const closed = process.env.MESAI_OPEN !== "1";
+  const engine = createEngine(closed ? { bootstrap: false } : {});
   await engine.ready.catch(() =>
     console.error("Startup shift will be retried from its saved checkpoint."),
   );
-  const app = createApp({ engine });
+  const app = createApp({ engine, closed });
   const server = app.listen(Number(process.env.PORT) || 3000, "0.0.0.0", () =>
-    console.log("MESAI is listening; daily schedule 08:00 Europe/Istanbul."),
+    console.log(closed ? "MESAI is closed; serving the final report." : "MESAI is listening; daily schedule 08:00 Europe/Istanbul."),
   );
-  const timer = setInterval(
+  const timer = closed ? null : setInterval(
     () =>
       engine
         .tick()
