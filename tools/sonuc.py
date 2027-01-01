@@ -30,10 +30,10 @@ def both(vals, lo, hi, ticks, marks, label, ref=None, color="#c9e77f"):
     return chart(vals, lo, hi, ticks, 920, 360, 14, marks, "wide", label, ref, color) + chart(vals, lo, hi, ticks, 380, 300, 12, marks, "narrow", label, ref, color)
 
 g1 = both(cash, -20000, 50000, [-20000, 0, 20000, 40000],
-    [(31, "Zirve 43.109", -1, "middle"), (62, "İlk kredi", -1.1, "middle"), (81, "−15.431", 1.7, "end")],
+    [(31, "Zirve 43.109", -1, "middle"), (62, "İlk kredi", 2, "end"), (81, "−15.431", 1.7, "end")],
     "Kasa 31. mesaide 43.109 TL ile zirve yaptı, 73. mesaide eksiye düştü, 81. mesaide eksi 15.431 TL oldu.")
 g2 = both(pay, 0, 5000, [0, 1000, 2000, 3000, 4000],
-    [(1, "1.030", -1, "start"), (81, "4.111", -1, "end")],
+    [(1, "1.030", 1.8, "start"), (81, "4.111", -1, "end")],
     "Mesai başına bordro 1.030 TL'den başladı, 81. mesaide 4.111 TL oldu. İşlerin günlük ortalama kazancı 1.237 TL.",
     (1237, "İşlerin kazandırdığı: ortalama 1.237"), "#f7aa87")
 html = (root / "tools/sonuc.template.html").read_text()
